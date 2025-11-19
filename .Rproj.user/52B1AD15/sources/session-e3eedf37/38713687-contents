@@ -1,0 +1,901 @@
+---
+title: "D3 chart in Quarto"
+format:
+  html: 
+    allow_html: true
+---
+
+# First we just make an animation from gganimate in R
+```{r}
+#| echo: false
+#| warning: false
+
+library(tidyverse)
+library(readr)
+library(gganimate)
+library(viridis)
+#library(hrbrthemes)
+
+fbs <- read_csv("/Users/jackyan/Desktop/DATASCI 540/FAOSTAT_data_en_11-15-2025(1).csv")
+fbs %>% names()
+
+fbs %>% 
+  count(Area) 
+
+fbs %>% 
+  count(Item) %>% 
+  print(n=23)
+
+asf <- c("Bovine Meat", "Poultry Meat", "Pigmeat", 
+         "Sugar & Sweeteners" )
+
+fbs_select <- fbs %>% 
+  filter(Item %in% asf) %>% 
+  #filter(Item !="Sugar & Sweeteners") %>% 
+  select(Year, Item, Value)
+  
+
+fbs_select %>% 
+ggplot(aes(x=Year, y=Value, group=Item, color=Item)) +
+  geom_line() +
+  geom_point() +
+  scale_color_viridis(discrete = TRUE) +
+  ggtitle("Global consunmption of meats") +
+  theme_classic() +
+  ylab("Kcals availbe") +
+  transition_reveal(Year)
+
+```  
+```{r}
+#| echo: false
+#| warning: false
+#| results: asis
+library(tidyverse)
+library(wbstats)
+
+my_df <- wb_data(
+  indicator = "SP.POP.GROW",
+  country = "WLD"
+) %>%
+  filter(date > 1969) %>%
+  rename(pop_growth = SP.POP.GROW) %>%
+  select(date, pop_growth)
+
+# Emit JSON to HTML:
+cat('<script id="mydata" type="application/json">')
+cat(jsonify::to_json(my_df))
+cat('</script>')
+
+```
+```{=html}
+<!-- line chart with no data  -->
+<div id="chart-original"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// ---- Load JSON from R ----
+const dataOriginal = JSON.parse(document.getElementById("mydata").textContent);
+
+// ---- Convert and prepare data ----
+dataOriginal.forEach(d => {
+  d.date = new Date(+d.date, 0, 1);
+  d.pop_growth = +d.pop_growth;
+});
+dataOriginal.sort((a,b) => a.date - b.date);
+
+// ---- Chart dimensions ----
+const width = 640;
+const height = 400;
+const margin = {top: 20, right: 20, bottom: 30, left: 40};
+
+// ---- Scales ----
+const x = d3.scaleUtc()
+  .domain(d3.extent(dataOriginal, d => d.date))
+  .range([margin.left, width - margin.right]);
+
+const y = d3.scaleLinear()
+  .domain(d3.extent(dataOriginal, d => d.pop_growth))
+  .nice()
+  .range([height - margin.bottom, margin.top]);
+
+// ---- SVG ----
+const svg = d3.select("#chart-original")
+  .append("svg")
+  .attr("width", width)
+  .attr("height", height);
+
+// ---- Axes ----
+svg.append("g")
+  .attr("transform", `translate(0,${height - margin.bottom})`)
+  .call(d3.axisBottom(x));
+
+svg.append("g")
+  .attr("transform", `translate(${margin.left},0)`)
+  .call(d3.axisLeft(y));
+
+// ---- Line generator ----
+const line = d3.line()
+  .x(d => x(d.date))
+  .y(d => y(d.pop_growth));
+
+// ---- Draw line ----
+svg.append("path")
+  .datum(dataOriginal)
+  .attr("fill", "none")
+  .attr("stroke", "red")
+  .attr("stroke-width", 2)
+  .attr("d", line);
+</script>
+
+<!-- Line chart with data -->
+<div id="chart-enhanced"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// ---- Load JSON from R ----
+const dataEnhanced = JSON.parse(document.getElementById("mydata").textContent);
+
+// ---- Prepare data ----
+dataEnhanced.forEach(d => {
+  d.date = new Date(+d.date, 0, 1);
+  d.pop_growth = +d.pop_growth;
+});
+dataEnhanced.sort((a,b) => a.date - b.date);
+
+// ---- Chart dimensions ----
+const width2 = 700;
+const height2 = 450;
+const margin2 = {top: 40, right: 40, bottom: 60, left: 70};
+
+// ---- Scales ----
+const x2 = d3.scaleUtc()
+  .domain(d3.extent(dataEnhanced, d => d.date))
+  .range([margin2.left, width2 - margin2.right]);
+
+const y2 = d3.scaleLinear()
+  .domain(d3.extent(dataEnhanced, d => d.pop_growth))
+  .nice()
+  .range([height2 - margin2.bottom, margin2.top]);
+
+// ---- SVG ----
+const svg2 = d3.select("#chart-enhanced")
+  .append("svg")
+  .attr("width", width2)
+  .attr("height", height2);
+
+// ---- Axes ----
+svg2.append("g")
+  .attr("transform", `translate(0,${height2 - margin2.bottom})`)
+  .call(d3.axisBottom(x2).tickFormat(d3.timeFormat("%Y")));
+
+svg2.append("g")
+  .attr("transform", `translate(${margin2.left},0)`)
+  .call(d3.axisLeft(y2));
+
+// ---- Axis labels ----
+svg2.append("text")
+  .attr("x", width2 / 2)
+  .attr("y", height2 - 15)
+  .attr("text-anchor", "middle")
+  .attr("font-weight", "bold")
+  .text("Year");
+
+svg2.append("text")
+  .attr("transform", "rotate(-90)")
+  .attr("x", -height2 / 2)
+  .attr("y", 20)
+  .attr("text-anchor", "middle")
+  .attr("font-weight", "bold")
+  .text("Population Growth (%)");
+
+// ---- Line ----
+const line2 = d3.line()
+  .x(d => x2(d.date))
+  .y(d => y2(d.pop_growth));
+
+svg2.append("path")
+  .datum(dataEnhanced)
+  .attr("fill", "none")
+  .attr("stroke", "#1f77b4")
+  .attr("stroke-width", 2.5)
+  .attr("d", line2);
+
+// ---- Tooltip ----
+const tooltip = d3.select("body").append("div")
+  .style("position", "absolute")
+  .style("background", "#f9f9f9")
+  .style("padding", "6px 10px")
+  .style("border", "1px solid #d3d3d3")
+  .style("border-radius", "4px")
+  .style("pointer-events", "none")
+  .style("opacity", 0);
+
+svg2.selectAll("dot")
+  .data(dataEnhanced)
+  .enter().append("circle")
+  .attr("cx", d => x2(d.date))
+  .attr("cy", d => y2(d.pop_growth))
+  .attr("r", 4)
+  .attr("fill", "#ff7f0e")
+  .on("mouseover", function(event,d) {
+    tooltip.transition().duration(200).style("opacity", 0.9);
+    tooltip.html(`Year: ${d.date.getFullYear()}<br>Pop Growth: ${d.pop_growth.toFixed(2)}%`)
+      .style("left", (event.pageX + 10) + "px")
+      .style("top", (event.pageY - 28) + "px");
+  })
+  .on("mouseout", function() {
+    tooltip.transition().duration(200).style("opacity", 0);
+  });
+</script>
+
+```
+
+
+```{=html}
+<!-- LIne chart with animated line when clicdk -->
+<div id="chart-animated"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// ---- Load JSON from R ----
+const dataAnimated = JSON.parse(document.getElementById("mydata").textContent);
+
+// ---- Prepare data ----
+dataAnimated.forEach(d => {
+  d.date = new Date(+d.date, 0, 1);
+  d.pop_growth = +d.pop_growth;
+});
+dataAnimated.sort((a,b) => a.date - b.date);
+
+// ---- Chart dimensions ----
+const width3 = 700;
+const height3 = 450;
+const margin3 = {top: 40, right: 40, bottom: 60, left: 70};
+
+// ---- Scales ----
+const x3 = d3.scaleUtc()
+  .domain(d3.extent(dataAnimated, d => d.date))
+  .range([margin3.left, width3 - margin3.right]);
+
+const y3 = d3.scaleLinear()
+  .domain(d3.extent(dataAnimated, d => d.pop_growth))
+  .nice()
+  .range([height3 - margin3.bottom, margin3.top]);
+
+// ---- SVG ----
+const svg3 = d3.select("#chart-animated")
+  .append("svg")
+  .attr("width", width3)
+  .attr("height", height3);
+
+// ---- Axes ----
+svg3.append("g")
+  .attr("transform", `translate(0,${height3 - margin3.bottom})`)
+  .call(d3.axisBottom(x3).tickFormat(d3.timeFormat("%Y")));
+
+svg3.append("g")
+  .attr("transform", `translate(${margin3.left},0)`)
+  .call(d3.axisLeft(y3));
+
+// ---- Axis labels ----
+svg3.append("text")
+  .attr("x", width3 / 2)
+  .attr("y", height3 - 15)
+  .attr("text-anchor", "middle")
+  .attr("font-weight", "bold")
+  .text("Year");
+
+svg3.append("text")
+  .attr("transform", "rotate(-90)")
+  .attr("x", -height3 / 2)
+  .attr("y", 20)
+  .attr("text-anchor", "middle")
+  .attr("font-weight", "bold")
+  .text("Population Growth (%)");
+
+// ---- Line ----
+const line3 = d3.line()
+  .x(d => x3(d.date))
+  .y(d => y3(d.pop_growth));
+
+const path3 = svg3.append("path")
+  .datum(dataAnimated)
+  .attr("fill", "none")
+  .attr("stroke", "#1f77b4")
+  .attr("stroke-width", 2.5)
+  .attr("d", line3);
+
+// ---- Animation setup ----
+const totalLength3 = path3.node().getTotalLength();
+path3.attr("stroke-dasharray", totalLength3 + " " + totalLength3)
+     .attr("stroke-dashoffset", totalLength3);
+
+let animating = false;
+let transition;
+
+// ---- Function to start animation ----
+function startAnimation() {
+  animating = true;
+  transition = path3.transition()
+    .duration(4000)
+    .ease(d3.easeLinear)
+    .attr("stroke-dashoffset", 0)
+    .on("end", () => { animating = false; });
+}
+
+// ---- Function to stop animation ----
+function stopAnimation() {
+  animating = false;
+  path3.interrupt();
+}
+
+// ---- Click to toggle ----
+svg3.on("click", () => {
+  if (!animating) {
+    startAnimation();
+  } else {
+    stopAnimation();
+  }
+});
+</script>
+
+```
+
+```{r results='asis', echo=FALSE, warning=FALSE}
+library(jsonify)
+
+cat('<script id="asfdata" type="application/json">')
+cat(jsonify::to_json(fbs_select))
+cat('</script>')
+```
+
+
+```{=html}
+<div id="asf-chart"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+<script>
+window.addEventListener("DOMContentLoaded", function() {
+
+  // ---- Load JSON ----
+  const raw = document.getElementById("asfdata").textContent;
+  const data = JSON.parse(raw);
+
+  // ---- Convert fields ----
+  data.forEach(d => {
+    d.Year = new Date(+d.Year, 0, 1);
+    d.Value = +d.Value;
+  });
+
+  // ---- Group by Item ----
+  const groups = d3.group(data, d => d.Item);
+
+  // ---- Chart setup ----
+  const width = 700;
+  const height = 450;
+  const margin = {top: 40, right: 120, bottom: 60, left: 80};
+
+  const x = d3.scaleUtc()
+    .domain(d3.extent(data, d => d.Year))
+    .range([margin.left, width - margin.right]);
+
+  const y = d3.scaleLinear()
+    .domain([0, d3.max(data, d => d.Value)]).nice()
+    .range([height - margin.bottom, margin.top]);
+
+  const svg = d3.select("#asf-chart")
+    .append("svg")
+    .attr("width", width)
+    .attr("height", height);
+
+  // ---- Axes ----
+  svg.append("g")
+    .attr("transform", `translate(0,${height - margin.bottom})`)
+    .call(d3.axisBottom(x).tickFormat(d3.timeFormat("%Y")));
+
+  svg.append("g")
+    .attr("transform", `translate(${margin.left},0)`)
+    .call(d3.axisLeft(y));
+
+  // ---- Y-axis label ----
+  svg.append("text")
+    .attr("transform", "rotate(-90)")
+    .attr("x", -height / 2)
+    .attr("y", margin.left - 55)
+    .attr("text-anchor", "middle")
+    .attr("font-weight", "bold")
+    .attr("font-size", "14px")
+    .text("Kcals available");
+
+  // ---- Line generator ----
+  const line = d3.line()
+    .x(d => x(d.Year))
+    .y(d => y(d.Value));
+
+  const color = d3.scaleOrdinal()
+    .domain([...groups.keys()])
+    .range(d3.schemeCategory10);
+
+  // ---- Draw lines + store paths ----
+  const paths = [];
+  groups.forEach((values, key) => {
+    const sorted = values.sort((a,b) => a.Year - b.Year);
+
+    const p = svg.append("path")
+      .datum(sorted)
+      .attr("fill", "none")
+      .attr("stroke", color(key))
+      .attr("stroke-width", 2.5)
+      .attr("d", line);
+
+    paths.push(p);
+  });
+
+  // ---- END-OF-LINE LABELS (now within right margin) ----
+  groups.forEach((values, key) => {
+    const sorted = values.sort((a,b) => a.Year - b.Year);
+    const last = sorted[sorted.length - 1];
+
+    svg.append("text")
+      .attr("x", x(last.Year) + 8)
+      .attr("y", y(last.Value))
+      .attr("alignment-baseline", "middle")
+      .attr("font-size", "13px")
+      .attr("font-weight", "bold")
+      .attr("fill", color(key))
+      .text(key);
+  });
+
+  // ---- Animation ----
+  let animating = false;
+  const speed = 5000;  // change this for speed (ms)
+
+  function startAnimation() {
+    animating = true;
+    paths.forEach(p => {
+      const total = p.node().getTotalLength();
+      p.attr("stroke-dasharray", total + " " + total)
+       .attr("stroke-dashoffset", total)
+       .transition()
+       .duration(speed)
+       .ease(d3.easeLinear)
+       .attr("stroke-dashoffset", 0)
+       .on("end", () => { animating = false; });
+    });
+  }
+
+  function stopAnimation() {
+    animating = false;
+    paths.forEach(p => p.interrupt());
+  }
+
+  // ---- Click to toggle ----
+  svg.on("click", () => {
+    if (!animating) startAnimation();
+    else stopAnimation();
+  });
+
+});
+</script>
+
+```
+
+
+
+```{r}
+#| echo: false
+#| warning: false
+require(haven)
+yek <- read_sav("/Users/jackyan/Desktop/DATASCI 540/yek.sav", user_na = TRUE)
+
+systemfonts::register_variant(
+  name = "Avenir Thin",
+  family = "Avenir Next",
+  weight = "thin"
+)
+
+
+yek %>% 
+  arrange(time)
+#View(yek) # you can run this to be sure it imported properly
+# Look what's in there
+summary(yek)
+colnames(yek)
+
+#Let's make some variables to look at age differences
+female24_50 <- c(20, 29, 32)
+male24_50 <- c(10, 19, 31)
+
+#Let's also look at age differences by sex
+yek$male24_50 <-ifelse(yek$agesex %in% male24_50, 1, 0)
+yek$female24_50 <-ifelse(yek$agesex %in% female24_50, 1, 0)
+
+#Create variables for young children
+#Might be useful 
+#Collects all the age categories for children 11 and under 
+youngboys <-c(11:16)
+younggirls <-c(21:26)
+
+#Create a general sex variable
+#This collects all of the categories for men and women (girls/boys)
+malecats <- c(10:19, 31) #You really only need one of these since in this dataset if not male, then female and vice versa
+femalecats <- c(20:29, 32)
+
+yek$male <-ifelse(yek$agesex %in% malecats, 1, 0)
+yek$female <-ifelse(yek$agesex %in% femalecats, 1, 0)
+
+yek %>% 
+  count(agesex) %>% print(n=40)
+
+yek <- yek %>% 
+  mutate(
+    age_group = case_when(
+      agesex %in% c(11:15,21:25) ~ "<6",
+      agesex %in% c(10, 19, 20, 29, 30) ~ "23-50",
+      agesex %in% c(16:18, 26:28)   ~ "7 -23",
+      agesex %in% c(31, 32)         ~ ">50",
+      TRUE                          ~ NA_character_
+    )
+  ) 
+
+#Quick check that it worked
+table(yek$male)
+table(yek$female)
+
+yek %>% 
+  count(male)
+
+#Code up the behavioral variables into their aggregate behaviors
+# we might want to look at individual behaviors but this clumps them
+yek$socialleisure <- ifelse(yek$agbehavi >= 80 & yek$agbehavi < 90, 1, 0)
+yek$hunting <- ifelse(yek$agbehavi >= 20 & yek$agbehavi < 26, 1, 0)
+yek$fishing <- ifelse(yek$agbehavi >= 31 & yek$agbehavi < 35, 1, 0)
+yek$gathering <- ifelse(yek$agbehavi >= 41 & yek$agbehavi <= 45, 1, 0)
+yek$gardening <- ifelse(yek$agbehavi >= 51 & yek$agbehavi <= 56, 1, 0)
+yek$cooking <- ifelse(yek$agbehavi >= 61 & yek$agbehavi <= 63, 1, 0)
+
+
+#Some descriptive statistics
+#How many males and females are in the sample
+table(yek$female)
+
+#How much time do people, all ages, spend in social/leisure activities?
+table(yek$socialleisure)
+(11397/24588)*840/60  #in hours per day
+
+#how much time adult women spend? Adult men?
+table(yek$female24_50, yek$socialleisure)
+(1009/2974)*840/60 
+
+table(yek$male24_50, yek$socialleisure)
+(891/3062)*840/60 
+
+
+#Let's compare men and women (and boys/girls, all ages) by hunting
+prop.table(table(yek$hunting, yek$female)) #Proportions from the overall dataset
+
+#Let's compare men and women by a specific kind of hunting
+yek$shotgun <-ifelse(yek$agbehavi == 22, 1 ,0)
+
+table(yek$female24_50, yek$shotgun)
+(2/2972)*840/60 #Converts to hours per day
+
+table(yek$male24_50, yek$shotgun)
+(140/2922)*840/60 #Converts to hours per day
+
+
+#cooking 
+yek$cooking <-ifelse(yek$agbehavi == 83, 1 ,0)
+
+yek %>% 
+  filter(male24_50 == 1 | female24_50 ==1) %>% 
+  group_by(male24_50) %>% 
+  count(fishing)
+
+
+
+# Create a new age and sex variables
+yek %>% 
+  count(agesex) %>% 
+  print(n=40)
+
+
+# Get teh aggregate behavior
+library(treemapify)
+
+yek %>%  
+  group_by(male) %>% 
+  count(agbehavi) %>% 
+  print(n=37)
+
+yek_rc <- yek %>%
+  mutate(
+    agbehavi_num = as.numeric(agbehavi),
+    agg_activity = as.integer(substr(agbehavi_num, 1, 1))  # first digit as number
+  ) %>% 
+  mutate(activity = case_when(agg_activity == 2 ~ 'hunting',
+                             agg_activity == 3 ~ 'fishing',
+                             agg_activity == 4 ~ 'gathering',
+                             agg_activity == 5 ~ 'gardening',
+                             agg_activity == 6 ~ 'cooking',
+                             agg_activity == 7 ~ 'making',
+                             agg_activity == 8 ~ 'social',
+                             TRUE ~ 'visting'))
+
+```
+
+
+```{r}
+#| echo: false
+#| results: asis
+#| output: asis
+library(jsonlite)
+library(dplyr)
+library(purrr)
+
+df <- yek_rc %>%
+mutate(
+activity = as.character(activity),
+agbehavi_label = as.character(as_factor(agbehavi))
+)
+
+df_counts <- df %>%
+  count(activity, agbehavi_label, name = "value")
+
+activities <- unique(df_counts$activity)
+
+children_list <- map(activities, function(act) {
+  df_act <- df_counts %>% filter(activity == act)
+  list(
+    name = act,
+    children = map(seq_len(nrow(df_act)), function(i) {
+      list(
+        name  = df_act$agbehavi_label[i],
+        value = df_act$value[i]
+      )
+    })
+  )
+})
+
+sunburst_list <- list(
+  name = "root",
+  children = children_list
+)
+
+json_text <- jsonlite::toJSON(sunburst_list, auto_unbox = TRUE)
+
+# ✔ OUTPUT THE JSON BLOCK INTO THE HTML
+cat('<script id="sunburst-data" type="application/json">')
+cat(json_text)
+cat('</script>')
+```
+
+
+# Zoomable Sunburst With 2-Level Navigation kinda**
+```{=html}
+<div id="zoom-sunburst" style="max-width:900px;margin:18px auto;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+<style>
+  #zoom-sunburst svg { font-family: sans-serif; }
+  .zs-tooltip {
+    position:absolute; background:white; border:1px solid #ccc; padding:6px 8px;
+    border-radius:4px; pointer-events:none; font-size:12px; opacity:0; box-shadow:0 1px 6px rgba(0,0,0,0.08);
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  console.log("zoom-sunburst: DOM ready");
+
+  const raw = document.getElementById("sunburst-data");
+  if (!raw) {
+    console.error("zoom-sunburst: NO #sunburst-data found. Make sure R emitted the JSON BEFORE this block.");
+    document.getElementById("zoom-sunburst").innerHTML = "<p style='color:red'>No sunburst-data found</p>";
+    return;
+  }
+
+  let data;
+  try { data = JSON.parse(raw.textContent); }
+  catch (e) { console.error("zoom-sunburst: JSON parse error", e); document.getElementById("zoom-sunburst").innerHTML = "<p style='color:red'>JSON parse error — see console</p>"; return; }
+
+  if (!data || !Array.isArray(data.children) || data.children.length === 0) {
+    console.error("zoom-sunburst: JSON missing children:", data);
+    document.getElementById("zoom-sunburst").innerHTML = "<p style='color:red'>sunburst-data malformed</p>";
+    return;
+  }
+
+  // params
+  const width = 700;
+  const radius = width / 6; // matches Observable pattern
+  const format = d3.format(",d");
+
+  // color for top-level categories
+  const color = d3.scaleOrdinal(d3.quantize(d3.interpolateRainbow, data.children.length + 1));
+
+  // partition helper
+  const partition = dataset => {
+    const root = d3.hierarchy(dataset)
+      .sum(d => Number(d.value) || 0)
+      .sort((a,b) => b.value - a.value);
+    return d3.partition().size([2 * Math.PI, root.height + 1])(root);
+  };
+
+  // root + setup
+  const root = partition(data);
+  root.each(d => d.current = d);
+
+  // container
+  const container = d3.select("#zoom-sunburst");
+  container.selectAll("*").remove();
+
+  const svg = container.append("svg")
+    .attr("viewBox", [0,0,width,width])
+    .style("width","100%")
+    .style("height","auto");
+
+  const g = svg.append("g")
+    .attr("transform", `translate(${width/2},${width/2})`);
+
+  // arc generator (same math as Observable example)
+  const arc = d3.arc()
+    .startAngle(d => d.x0)
+    .endAngle(d => d.x1)
+    .padAngle(d => Math.min((d.x1 - d.x0) / 2, 0.005))
+    .padRadius(radius * 1.5)
+    .innerRadius(d => d.y0 * radius)
+    .outerRadius(d => Math.max(d.y0 * radius, d.y1 * radius - 1));
+
+  // tooltip
+  const tooltip = d3.select("body").append("div").attr("class","zs-tooltip");
+
+  // ---- robust childShade using HCL and safe fallbacks ----
+  function childShade(parentName, idx, n) {
+    // try to get base color for parent
+    let baseFill = color(parentName);
+    let baseColor = d3.color(baseFill);
+
+    if (!baseColor) {
+      // fallback: pick a rainbow interpolated color based on parentName hash
+      const hash = Array.from(String(parentName)).reduce((h,ch)=> (h*31 + ch.charCodeAt(0))|0, 0);
+      const t = (Math.abs(hash) % 360) / 360;
+      baseFill = d3.interpolateRainbow(t);
+      baseColor = d3.color(baseFill);
+    }
+
+    // convert to HCL for perceptual shading
+    const baseHCL = d3.hcl(baseColor);
+    // when n==1, center the shade; otherwise spread across [0,1]
+    const t = (n <= 1) ? 0.5 : (idx / Math.max(1, n - 1));
+    // compute lightness bounds and clamp
+    const minL = Math.max(12, baseHCL.l - 18);
+    const maxL = Math.min(92, baseHCL.l + 18);
+    const L = minL + (maxL - minL) * (0.25 + 0.75 * t); // bias slightly brighter
+    const C = Math.max(0.01, baseHCL.c * (0.6 + 0.6 * (0.5 - Math.abs(t - 0.5)))); // vary chroma slightly
+    const shaded = d3.hcl(baseHCL.h, C, L);
+    return shaded.toString();
+  }
+
+  // draw arcs
+  const path = g.append("g")
+    .selectAll("path")
+    .data(root.descendants().slice(1))
+    .join("path")
+      .attr("fill", d => {
+        if (d.depth === 1) {
+          // top-level category color
+          return color(d.data.name);
+        } else {
+          // compute parent name robustly
+          const parent = d.parent;
+          const parentName = parent && parent.data && parent.data.name ? parent.data.name : null;
+          const siblings = parent && parent.children ? parent.children : [d];
+          const idx = siblings.indexOf(d);
+          const n = siblings.length;
+
+          if (!parentName) {
+            // fallback categorical color (keeps children visible if parent missing)
+            return d3.scaleOrdinal(d3.quantize(d3.interpolateWarm, 12))(d.data.name);
+          }
+
+          // For debugging: log up to 12 samples (not noisy)
+          if (idx < 12) {
+            console.log("childShade sample:", { parentName, idx, n, childName: d.data.name });
+          }
+
+          return childShade(parentName, idx, n);
+        }
+      })
+      .attr("fill-opacity", d => arcVisible(d.current) ? (d.children ? 0.6 : 0.45) : 0)
+      .attr("d", d => arc(d.current))
+      .style("cursor", d => d.children ? "pointer" : "default")
+      .on("click", clicked)
+      .on("mouseover", (event, d) => {
+         tooltip.style("opacity",1)
+           .html(`${d.ancestors().map(a => a.data.name).reverse().join(" / ")}<br/><strong>${format(d.value)}</strong>`)
+           .style("left",(event.pageX+10)+"px")
+           .style("top",(event.pageY+10)+"px");
+      })
+      .on("mousemove", (event) => tooltip.style("left",(event.pageX+10)+"px").style("top",(event.pageY+10)+"px"))
+      .on("mouseout", () => tooltip.style("opacity",0));
+
+  // labels
+  const label = g.append("g")
+    .attr("pointer-events","none")
+    .attr("text-anchor","middle")
+    .selectAll("text")
+    .data(root.descendants().slice(1))
+    .join("text")
+      .attr("dy", "0.35em")
+      .attr("fill-opacity", d => labelVisible(d.current) ? 1 : 0)
+      .attr("transform", d => labelTransform(d.current))
+      .style("font-size","11px")
+      .text(d => d.data.name);
+
+  // center circle to zoom out
+  const parent = g.append("circle")
+    .datum(root)
+    .attr("r", radius)
+    .attr("fill", "white")
+    .attr("pointer-events","all")
+    .style("cursor", "pointer")
+    .on("click", clicked);
+
+  console.log("zoom-sunburst: rendered (children)", data.children.length);
+
+  // click / zoom handler (same logic, but defensive math)
+  function clicked(event, p) {
+    parent.datum(p.parent || root);
+
+    root.each(d => {
+      d.target = {
+        x0: Math.max(0, Math.min(1, (d.x0 - p.x0) / (p.x1 - p.x0))) * 2 * Math.PI,
+        x1: Math.max(0, Math.min(1, (d.x1 - p.x0) / (p.x1 - p.x0))) * 2 * Math.PI,
+        y0: Math.max(0, d.y0 - p.depth),
+        y1: Math.max(0, d.y1 - p.depth)
+      };
+    });
+
+    const t = g.transition().duration(750);
+
+    // transition arcs
+    path.transition(t)
+      .tween("data", d => {
+        const i = d3.interpolate(d.current, d.target);
+        return tt => d.current = i(tt);
+      })
+      .filter(function(d) {
+        return +this.getAttribute("fill-opacity") || arcVisible(d.target);
+      })
+      .attr("fill-opacity", d => arcVisible(d.target) ? (d.children ? 0.6 : 0.45) : 0)
+      .attrTween("d", d => () => arc(d.current));
+
+    // transition labels
+    label.filter(function(d) {
+        return +this.getAttribute("fill-opacity") || labelVisible(d.target);
+      }).transition(t)
+        .attr("fill-opacity", d => +labelVisible(d.target))
+        .attrTween("transform", d => () => labelTransform(d.current));
+  }
+
+  // arc/label visibility helpers (stricter to avoid overcrowding)
+  function arcVisible(d) {
+    // Only show depth-1 (top level) before zoom; depth-2 shows after clicking
+    return d.depth === 1 || (d.y1 <= 3 && d.y0 >= 1 && (d.x1 - d.x0) > 1e-6);
+  }
+  function labelVisible(d) {
+    // require a minimum angular width to show a label; tweak 0.045 to taste
+    return d.y1 <= 3 && d.y0 >= 1 && (d.x1 - d.x0) > 0.045;
+  }
+
+  function labelTransform(d) {
+    const x = (d.x0 + d.x1) / 2 * 180 / Math.PI;
+    const y = (d.y0 + d.y1) / 2 * radius;
+    return `rotate(${x - 90}) translate(${y},0) rotate(${x < 180 ? 0 : 180})`;
+  }
+
+});
+</script>
+```

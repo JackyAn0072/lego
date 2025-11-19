@@ -1,0 +1,31 @@
+project:
+  type: website
+
+
+   
+
+website:
+  title: "Home"
+  open-graph: true
+  page-footer: "Made with ❤️ and Quarto"
+  navbar:
+    left:
+      - text: Data Projects
+        href: projects.qmd
+      - text: Home
+        href: index.qmd
+      - text: dashboard
+        href: lego_dashboard.qmd
+      - text: My World Today
+        href: my_world.qmd
+       
+        
+      
+format:
+  html:
+    background: "#eeffee"
+    fontcolor: "orange"
+    theme: [cosmo, styles.scss]
+    
+
+

@@ -1,0 +1,167 @@
+---
+title: "My World Today"
+format:
+  dashboard:
+    orientation: rows
+    logo: my_world_files/earth.png
+    theme: cosmo
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Packages ---------------------------------------------------------------
+library(tidyverse)
+library(wbstats)
+library(gt)
+library(gtExtras)
+library(scales)
+```
+
+```{r}
+# World Bank data --------------------------------------------------------
+# 1) Percent of secondary students who are female
+female_secondary <- wb_data(
+  indicator = "SE.SEC.ENRL.FE.ZS",
+  country   = "WLD",
+  mrv = 1   # get most recent value
+)
+female_secondary <- female_secondary |> slice_tail(n = 1)
+sec_female_pct   <- female_secondary$SE.SEC.ENRL.FE.ZS[1]
+sec_female_year  <- female_secondary$date[1]
+
+# 2) Percent of population with access to electricity (most recent year)
+electricity <- wb_data(
+  indicator = "EG.ELC.ACCS.ZS",
+  country   = "WLD",
+  mrv       = 1  # most recent value
+)
+
+elec_pct  <- electricity$EG.ELC.ACCS.ZS[1]
+elec_year <- electricity$date[1]
+
+# 3) Percent of population living in urban settings (most recent year)
+urban <- wb_data(
+  indicator = "SP.URB.TOTL.IN.ZS",
+  country   = "WLD",
+  mrv       = 1
+)
+
+urban_pct  <- urban$SP.URB.TOTL.IN.ZS[1]
+urban_year <- urban$date[1]
+
+# 4) Global population growth series (for the later figure)
+pop_growth <- wb_data(
+  indicator  = "SP.POP.GROW",
+  country    = "WLD",
+  start_date = 1970,
+  end_date   = 2024
+)
+
+# 5) GNI per capita, PPP (for the later gt table)
+gni_ppp <- wb_data(
+  indicator = "NY.GNP.PCAP.PP.CD",
+  country   = "countries_only",
+  mrv       = 1
+) |>
+  filter(!is.na(NY.GNP.PCAP.PP.CD))
+
+usa_gni_2024 <- gni_ppp |>
+  filter(iso3c == "USA") |>
+  pull(NY.GNP.PCAP.PP.CD)
+
+poorest5 <- gni_ppp |>
+  arrange(NY.GNP.PCAP.PP.CD) |>
+  slice_head(n = 5) |>
+  select(
+    country,
+    year = date,
+    gni_ppp = NY.GNP.PCAP.PP.CD
+  )
+```
+
+## Row
+
+```{r}
+#| content: valuebox
+#| title: "Girls in secondary school"
+#| icon: gender-female
+#| color: primary
+
+list(
+  value = percent(sec_female_pct / 100, accuracy = 0.1),
+  subtitle = paste("World,", sec_female_year)
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Access to electricity"
+#| icon: lightning-charge
+#| color: success
+
+list(
+  value = percent(elec_pct / 100, accuracy = 0.1),
+  subtitle = paste("World,", elec_year)
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Urban population share"
+#| icon: buildings
+#| color: info
+
+list(
+  value = percent(urban_pct / 100, accuracy = 0.1),
+  subtitle = paste("World,", urban_year)
+)
+```
+
+
+
+
+
+
+## Row {columns=2}
+
+### Column {width=70%}
+
+```{r}
+#| label: pop-growth-plot
+#| title: "Global population growth (1970–2024)"
+#| echo: false
+
+pop_growth |>
+  mutate(year = as.numeric(date)) |>
+  ggplot(aes(x = year, y = SP.POP.GROW)) +
+  geom_line(linewidth = 1.2, color = "#2C3E50") +
+  geom_point(color = "#0072B2", size = 2) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  annotate("text", x = 1985, y = max(pop_growth$SP.POP.GROW),
+           label = "Growth has slowed but remains positive",
+           hjust = 0, size = 4) +
+  scale_y_continuous(labels = percent_format(scale = 1)) +
+  labs(x = "Year", y = "Population growth rate") +
+  theme_minimal(base_size = 13)
+```
+
+### Column {width=30%}
+
+```{r}
+#| label: poorest-table
+#| title: "Five poorest countries"
+#| echo: false
+
+poorest5 |>
+  mutate(gni_ppp = dollar(gni_ppp)) |>
+  gt() |>
+  gt_theme_538() |>
+  cols_label(
+    country = "Country",
+    year    = "Year",
+    gni_ppp = "GNI per capita (PPP)"
+  ) |>
+  tab_options(table.font.size = 13, heading.align = "center")
+```

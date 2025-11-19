@@ -1,0 +1,60 @@
+---
+title: "Z A"
+subtitle: "Student at Emory University"
+# `profile.jpg` photo by Jan Tinneberg on https://unsplash.com
+image: profile.jpg
+about: # https://quarto.org/docs/websites/website-about.html
+  template: jolla
+  links:
+    - icon: github
+      text: Github
+      href: https://github.com
+    - icon: linkedin
+      text: LinkedIn
+      href: https://www.linkedin.com/in/jacky-an-50a763273/
+---
+
+## Legos
+
+Legos are toy bricks that can be assembled to create various structures and designs. They are popular among children and adults alike for their versatility and creativity.
+
+## A table of Legos
+
+There are lots of Star Wars Legos.
+
+```{r}
+#| echo: false
+#| warning: false
+
+require(tidyverse)
+require(gt)
+require(gtExtras)
+
+lego_url <- 'https://raw.githubusercontent.com/SmilodonCub/DATA605/master/lego_sets.csv'
+lego_df <- read.csv( lego_url )
+lego_df %>% count(theme_name) %>% arrange(-n) %>% gt() %>% gtExtras::gt_theme_nytimes()
+```
+
+## Figure
+
+```{r}
+#| echo: false
+#| warning: false
+lego_popular <- lego_df %>% filter(str_detect(theme_name, "Star Wars|DUPLO|City|Juniors|NINJAGO"))
+
+lego_popular %>% ggplot(aes(piece_count, list_price, color= theme_name)) + 
+  geom_point() +
+  geom_smooth() +
+  ylab("List Price (USD)") +
+  xlab("Piece Count") +
+ theme(
+   legend.position = "inside",   
+    legend.position.inside = c(0.2, 0.7), 
+    panel.background = element_blank(),
+    plot.background = element_blank(),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line = element_line()
+  )
+```
+

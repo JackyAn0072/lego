@@ -1,0 +1,220 @@
+---
+title: "Lego Dashboard"
+format:
+  dashboard:
+    theme: sketchy
+    orientation: columns
+    logo: lego.png
+execute:
+  echo: false
+---
+
+
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(plotly)
+
+legos <- "https://raw.githubusercontent.com/SmilodonCub/DATA605/master/lego_sets.csv"
+lego_df <- read.csv(legos)
+
+```
+
+
+# Duplo
+
+## Duplo ve lego
+
+### plots
+
+```{r}
+#| title: Interactive Graphic Click on the lego style to see those data
+lego_plot <- lego_df %>%
+  mutate(duplo = ifelse(grepl("duplo", theme_name, ignore.case = TRUE), "Duplo", "Lego")) %>%
+  ggplot(aes(x = list_price, y = piece_count, color = duplo)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  geom_point(alpha = 0.7) +
+  theme_classic() + 
+  ylab("Piece Count") + 
+  xlab("Set price ($)") #+
+  # annotate("text", 
+    #       x = max(lego_df$list_price, na.rm = TRUE) * 0.3, 
+    #       y = max(lego_df$piece_count, na.rm = TRUE) * 0.9, 
+    #       label = "Click on Lego type in legend",
+    #       size = 5,
+    #       color = "black")
+
+p <-ggplotly(lego_plot)
+
+
+p <- p %>%
+  layout(
+    updatemenus = list(
+      list(
+        y = 1.1,
+        buttons = list(
+          list(
+            method = "restyle",
+            args = list("visible", list(TRUE, TRUE)),  # show both
+            label = "Both"
+          ),
+          list(
+            method = "restyle",
+            args = list("visible", list(TRUE, FALSE)), # only Duplo
+            label = "Duplo"
+          ),
+          list(
+            method = "restyle",
+            args = list("visible", list(FALSE, TRUE)), # only Lego
+            label = "Lego"
+          )
+        )
+      )
+    )
+  )
+
+p
+```
+
+
+### another plot
+```{r}
+#| title: Average stars by theme
+plot_data <- lego_df %>%
+  mutate(batman = ifelse(grepl("batman|bat", prod_desc, ignore.case = TRUE), "Batman", "Other")) %>%
+  group_by(theme_name, batman) %>%
+  summarize(meanstars = mean(star_rating, na.rm = TRUE), .groups = "drop") %>%
+  arrange(desc(meanstars)) %>%
+  group_by(batman) %>%
+  slice_head(n = 5) %>%
+  ungroup() %>%
+  mutate(theme_name = factor(theme_name, levels = unique(theme_name)))  # consistent ordering
+
+batman_data <- filter(plot_data, batman == "Batman")
+other_data  <- filter(plot_data, batman == "Other")
+
+p <- plotly::plot_ly() %>%
+  plotly::add_trace(
+    data = other_data,
+    #x = ~theme_name,
+    y = ~meanstars,
+    type = "bar",
+    name = "Other",
+    marker = list(color = "orange")
+  ) %>%
+  plotly::add_trace(
+    data = batman_data,
+    #x = ~theme_name,
+    y = ~meanstars,
+    type = "bar",
+    name = "Batman",
+    marker = list(color = "black"),
+    visible = FALSE
+  )
+
+p <- plotly::layout(
+  p,
+  showlegend = FALSE, 
+  #xaxis = list(title = "Theme"),
+  yaxis = list(title = "Mean Star Rating"),
+  updatemenus = list(
+    list(
+      x = 1.15,          # Controls wher the dropdown menu goes
+      y = 0.5,           # Controls wher the dropdown menu goes 
+      xanchor = "left",
+      yanchor = "middle",
+      direction = "down",
+      showactive = TRUE,
+      buttons = list(
+        list(
+          method = "update",
+          args = list(list(visible = c(TRUE, FALSE))),
+          label = "Other"
+        ),
+        list(
+          method = "update",
+          args = list(list(visible = c(FALSE, TRUE))),
+          label = "Batman"
+        ),
+        list(
+          method = "update",
+          args = list(list(visible = c(TRUE, TRUE))),
+          label = "All"
+        )
+      )
+    )
+  ),
+  margin = list(r = 120)  # add extra space for dropdown on the right
+)
+
+p
+```
+
+
+
+
+
+
+# Lego
+
+## Lego Overview
+
+### Summary
+
+This is a lego dash
+
+### 
+
+Here's what it look like:
+
+![](/Users/jackyan/Desktop/Members/lego/profile.jpg)
+
+# Plots
+
+## scatter
+
+```{r}
+#| title: Theme by piece count
+#| padding: 2px
+lego_df %>% 
+  ggplot(aes(piece_count, list_price)) + 
+  geom_point()
+```
+
+## barplot
+
+```{r}
+#| eval: true
+n_legos <-nrow(lego_df)
+
+cat("title= ", "There are ", n_legos, " Lego sets in this dash")
+
+#| title: Theme counts
+#| padding: 10px
+lego_df %>% 
+  ggplot(aes(theme_name)) + 
+  geom_bar()
+```
+
+
+## value boxes
+```{r}
+#| label: calculate-values
+
+drive_pieces <- lego_df %>% 
+  filter(grepl("drive|driving", prod_desc, ignore.case = TRUE)) %>%
+  summarise(planes = n()) %>% 
+  pull(planes)
+
+most_expensive <- lego_df %>% 
+  summarize(mostexp = max(list_price)) %>% 
+  pull(mostexp)
+
+avg_rating <- lego_df %>% 
+  summarize(avg_rate = mean(play_star_rating, na.rm = TRUE)) %>% 
+  pull(avg_rate) %>% 
+  round(0)
+```
+

@@ -1,0 +1,31 @@
+{
+    "id": "A7345C50",
+    "path": "~/Desktop/Members/lego/index.qmd",
+    "project_path": "index.qmd",
+    "type": "quarto_markdown",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1762360954617.0,
+    "source_on_save": true,
+    "relative_order": 2,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "9,18",
+        "scrollLine": "0",
+        "rmdVisualMode": "false",
+        "rmdVisualWrapConfigured": "true",
+        "docOutlineVisible": "1",
+        "rmdVisualCollapsedChunks": "",
+        "rmdVisualModeLocation": "648:443.6363525390625"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1763516742,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1763516742199,
+    "read_only": false,
+    "read_only_alternatives": []
+}

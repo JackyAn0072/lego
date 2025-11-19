@@ -1,0 +1,34 @@
+"0","#| label: setup"
+"0","#| include: false"
+"0",""
+"0","# Packages ---------------------------------------------------------------"
+"0","library(tidyverse)"
+"0","library(wbstats)"
+"0","library(gt)"
+"2","Registered S3 methods overwritten by 'htmltools':
+  method               from         
+  print.html           tools:rstudio
+  print.shiny.tag      tools:rstudio
+  print.shiny.tag.list tools:rstudio
+"
+"0","library(gtExtras)"
+"0","library(scales)"
+"2","
+Attaching package: ‘scales’
+
+"
+"2","The following object is masked from ‘package:viridis’:
+
+    viridis_pal
+
+"
+"2","The following object is masked from ‘package:purrr’:
+
+    discard
+
+"
+"2","The following object is masked from ‘package:readr’:
+
+    col_factor
+
+"
